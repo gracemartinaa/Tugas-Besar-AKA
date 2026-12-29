@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Semua Destinasi Wisata — BudgetTrip</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+  <nav class="navbar solid-nav">
+    <a href="/" class="nav-brand">
+      <span class="nav-brand-badge">BT</span>
+      <span>BudgetTrip</span>
+    </a>
+    <div class="nav-links">
+      <a href="/destinasi" class="nav-link active">Jelajahi Destinasi</a>
+      <a href="/budget" class="nav-link">Rencanakan Liburan</a>
+    </div>
+  </nav>
+
+  <main class="page-container">
+    <div class="top-bar">
+      <button type="button" class="btn btn-back" onclick="history.back()">← Kembali</button>
+      <a href="/budget" class="btn btn-primary">Rencanakan Liburan →</a>
+    </div>
+
+    <div class="section-header">
+      <span class="section-eyebrow">Katalog Lengkap Dataset</span>
+      <h1 class="section-title split-title">Jelajahi Semua Destinasi Wisata</h1>
+      <p class="section-desc" id="totalLabel">
+        Memuat seluruh destinasi wisata Indonesia beserta harga tiket dan rating pengunjung.
+      </p>
+    </div>
+
+    <div class="filter-bar">
+      <input
+        type="text"
+        id="searchInput"
+        class="filter-input"
+        placeholder="Cari nama destinasi wisata..."
+      />
+      <select id="cityFilter" class="filter-select">
+        <option value="">Semua Kota</option>
+      </select>
+      <select id="categoryFilter" class="filter-select">
+        <option value="">Semua Kategori</option>
+      </select>
+    </div>
+
+    <div class="dest-grid" id="skeletonGrid">
+      <div class="skeleton skeleton-card"></div>
+      <div class="skeleton skeleton-card"></div>
+      <div class="skeleton skeleton-card"></div>
+      <div class="skeleton skeleton-card"></div>
+      <div class="skeleton skeleton-card"></div>
+      <div class="skeleton skeleton-card"></div>
+    </div>
+
+    <div class="dest-grid" id="allDestGrid" style="display: none;"></div>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.18/dist/lenis.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/motion@11.11.13/dist/motion.js"></script>
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  <script>
+    let allItems = [];
+    const grid = document.getElementById("allDestGrid");
+    const searchInput = document.getElementById("searchInput");
+    const cityFilter = document.getElementById("cityFilter");
+    const categoryFilter = document.getElementById("categoryFilter");
+    const totalLabel = document.getElementById("totalLabel");
+
+    function renderItems(items) {
+      totalLabel.textContent = `Menampilkan ${items.length} dari ${allItems.length} destinasi wisata.`;
+      grid.innerHTML = items
+        .map(
+          (item) => `
+          <article class="glass-card hover-card dest-card">
+            <div>
+              <div class="dest-badges">
+                <span class="badge-city">${item.kota}</span>
+                <span class="badge-cat">${item.kategori}</span>
+              </div>
+              <h3 class="dest-name">${item.nama}</h3>
+            </div>
+            <div class="dest-footer">
+              <span class="dest-price ${item.harga === 0 ? "free" : ""}">
+                ${formatRupiahRibu(item.harga)}
+              </span>
+              <span class="dest-rating">
+                <span class="star-icon">★</span> ${item.rating.toFixed(1)}
+              </span>
+            </div>
+          </article>
+        `
+        )
+        .join("");
+      animateDestinationCards("#allDestGrid");
+    }
+
+    function applyFilters() {
+      const q = searchInput.value.toLowerCase().trim();
+      const city = cityFilter.value;
+      const cat = categoryFilter.value;
+      const filtered = allItems.filter((item) => {
+        const matchName = item.nama.toLowerCase().includes(q);
+        const matchCity = !city || item.kota === city;
+        const matchCat = !cat || item.kategori === cat;
+        return matchName && matchCity && matchCat;
+      });
+      renderItems(filtered);
+    }
+
+    fetch("/api/destinasi")
+      .then((res) => res.json())
+      .then((data) => {
+        allItems = data.items;
+        data.kotas.forEach((k) => {
+          cityFilter.innerHTML += `<option value="${k}">${k}</option>`;
+        });
+        data.kategoris.forEach((c) => {
+          categoryFilter.innerHTML += `<option value="${c}">${c}</option>`;
+        });
+
+        document.getElementById("skeletonGrid").style.display = "none";
+        grid.style.display = "grid";
+        renderItems(allItems);
+      });
+
+    searchInput.addEventListener("input", applyFilters);
+    cityFilter.addEventListener("change", applyFilters);
+    categoryFilter.addEventListener("change", applyFilters);
+  </script>
+</body>
+</html>

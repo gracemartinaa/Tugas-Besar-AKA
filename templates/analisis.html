@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Analisis Algoritma — BudgetTrip</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+  <nav class="navbar solid-nav">
+    <a href="/" class="nav-brand">
+      <span class="nav-brand-badge">BT</span>
+      <span>BudgetTrip</span>
+    </a>
+    <div class="nav-links">
+      <a href="/destinasi" class="nav-link">Jelajahi Destinasi</a>
+      <a href="/budget" class="nav-link active">Rencanakan Liburan</a>
+    </div>
+  </nav>
+
+  <main class="page-container">
+    <div class="top-bar">
+      <button type="button" class="btn btn-back" onclick="history.back()">← Kembali</button>
+      <a href="/destinasi" class="btn btn-ghost">Lihat Semua Destinasi →</a>
+    </div>
+
+    <div class="section-header">
+      <span class="section-eyebrow">Perbandingan Performa Waktu Eksekusi</span>
+      <h1 class="section-title split-title">Analisis Algoritma Iteratif vs Rekursif</h1>
+      <p class="section-desc">
+        Pengukuran <em>running time</em> (milidetik) dilakukan untuk melihat perubahan waktu eksekusi kedua algoritma seiring dengan peningkatan kapasitas anggaran hingga <strong>{{ anggaran }} ribu rupiah</strong>.
+      </p>
+    </div>
+
+    <div class="glass-card chart-card">
+      <div class="chart-header-bar">
+        <span class="stream-badge" id="streamStatusBadge">
+          <span class="pulse-dot"></span>
+          <span id="streamStatusText">Menghitung titik anggaran 0 rb...</span>
+        </span>
+        <span style="font-size: 0.85rem; color: var(--text-muted);" id="stepCounter">0 / {{ titik_anggaran|length }} titik</span>
+      </div>
+
+      <div class="progress-track">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+
+      <div class="chart-container" id="chartWrapper">
+        <canvas id="runtimeChart"></canvas>
+      </div>
+    </div>
+
+    <div class="algo-compare-grid">
+      <div class="glass-card hover-card">
+        <span class="badge-city" style="margin-bottom: 0.7rem; display: inline-block;">Bottom-Up DP (Tabulation)</span>
+        <h3 style="margin-bottom: 0.45rem;">Knapsack Iteratif</h3>
+        <p style="color: var(--text-secondary); font-size: 0.93rem;">
+          Waktu pada anggaran {{ anggaran }} rb:
+          <strong id="timeIter" style="color: var(--accent-cyan);">
+            <span class="skeleton skeleton-inline"></span>
+          </strong>.
+          Mengisi tabel DP secara berurutan dari submasalah terkecil hingga terbesar. Proses dilakukan menggunakan perulangan.
+        </p>
+      </div>
+      <div class="glass-card hover-card">
+        <span class="badge-city" style="background: rgba(245,158,11,0.16); color: var(--accent-amber-light); border-color: rgba(245,158,11,0.3); margin-bottom: 0.7rem; display: inline-block;">Top-Down DP (Memoization)</span>
+        <h3 style="margin-bottom: 0.45rem;">Knapsack Rekursif</h3>
+        <p style="color: var(--text-secondary); font-size: 0.93rem;">
+          Waktu pada anggaran {{ anggaran }} rb:
+          <strong id="timeRek" style="color: var(--accent-amber-light);">
+            <span class="skeleton skeleton-inline"></span>
+          </strong>.
+          Menyelesaikan masalah dengan memecahnya menjadi submasalah yang lebih kecil melalui pemanggilan fungsi. Memoization menyimpan hasil perhitungan agar submasalah yang sama tidak perlu dihitung kembali.
+        </p>
+      </div>
+    </div>
+
+    <div class="glass-card table-card">
+      <div class="table-header-bar">
+        <div>
+          <span class="section-eyebrow" style="margin-bottom: 0.25rem;">Data Titik Grafik</span>
+          <h3 style="font-size: 1.25rem; color: #ffffff;">Tabel Waktu Eksekusi per Titik Anggaran</h3>
+        </div>
+        <span style="font-size: 0.85rem; color: var(--text-muted);" id="tableRowCount">Menunggu titik pertama...</span>
+      </div>
+
+      <div class="table-responsive">
+        <table class="runtime-table">
+          <thead>
+            <tr>
+              <th>Titik</th>
+              <th>Anggaran (Sumbu X)</th>
+              <th>Iteratif (ms)</th>
+              <th>Rekursif (ms)</th>
+              <th>Perbandingan Kecepatan</th>
+            </tr>
+          </thead>
+          <tbody id="runtimeTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+    <div style="margin-top: 1.15rem; padding: 0.95rem 1.15rem; border-radius: 12px; background: rgba(15, 23, 42, 0.55); border-left: 3px solid var(--accent-cyan); font-size: 0.86rem; color: var(--text-secondary); line-height: 1.55;">
+        <strong style="color: #f8fafc; display: block; margin-bottom: 0.25rem;">Catatan Pengukuran</strong>
+        Waktu eksekusi diukur dalam milidetik (ms) dan dapat berubah pada setiap percobaan karena kondisi komputer, seperti penggunaan CPU dan RAM, aplikasi lain yang berjalan, serta proses latar belakang.
+    </div>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"
+          onerror="this.onerror=null;this.src='https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js';"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.18/dist/lenis.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/motion@11.11.13/dist/motion.js"></script>
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  <script>
+    window.addEventListener("DOMContentLoaded", async () => {
+      const statusBadge = document.getElementById("streamStatusBadge");
+      const statusText = document.getElementById("streamStatusText");
+      const stepCounter = document.getElementById("stepCounter");
+      const progressFill = document.getElementById("progressFill");
+      const timeIterEl = document.getElementById("timeIter");
+      const timeRekEl = document.getElementById("timeRek");
+      const tableBody = document.getElementById("runtimeTableBody");
+      const tableRowCount = document.getElementById("tableRowCount");
+
+      try {
+        const titikAnggaran = {{ titik_anggaran | tojson }};
+
+        if (typeof Chart === "undefined") {
+          throw new Error("Library Chart.js gagal dimuat. Pastikan perangkat terhubung ke internet.");
+        }
+
+        const ctx = document.getElementById("runtimeChart").getContext("2d");
+        const runtimeChart = new Chart(ctx, {
+          type: "line",
+          data: {
+            labels: [],
+            datasets: [
+              {
+                label: "Knapsack Iteratif (ms)",
+                data: [],
+                borderColor: "#38bdf8",
+                backgroundColor: "rgba(56, 189, 248, 0.16)",
+                borderWidth: 3,
+                tension: 0.35,
+                fill: true,
+                pointRadius: 5,
+                pointHoverRadius: 7,
+              },
+              {
+                label: "Knapsack Rekursif (ms)",
+                data: [],
+                borderColor: "#fbbf24",
+                backgroundColor: "rgba(251, 191, 36, 0.14)",
+                borderWidth: 3,
+                tension: 0.35,
+                fill: true,
+                pointRadius: 5,
+                pointHoverRadius: 7,
+              },
+            ],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            animation: {
+              duration: 200,
+              easing: "easeOutQuart",
+            },
+            interaction: { mode: "index", intersect: false },
+            plugins: {
+              legend: {
+                labels: { color: "#f8fafc", font: { family: "Plus Jakarta Sans", weight: "600" } },
+              },
+            },
+            scales: {
+              x: {
+                title: { display: true, text: "Anggaran Pengguna (Ribuan Rupiah)", color: "#cbd5e1" },
+                ticks: { color: "#94a3b8" },
+                grid: { color: "rgba(148, 163, 184, 0.12)" },
+              },
+              y: {
+                title: { display: true, text: "Running Time Algoritma (ms)", color: "#cbd5e1" },
+                ticks: { color: "#94a3b8" },
+                grid: { color: "rgba(148, 163, 184, 0.12)" },
+                beginAtZero: true,
+              },
+            },
+          },
+        });
+
+        function tambahBarisTabel(nomor, point, isLast) {
+          const selisih = Math.abs(point.rekursif - point.iteratif).toFixed(4);
+          let badgePerbandingan = `<span class="cmp-badge neutral">Seimbang (0 ms)</span>`;
+          if (point.iteratif < point.rekursif) {
+            badgePerbandingan = `<span class="cmp-badge cyan">Iteratif lebih cepat ${selisih} ms</span>`;
+          } else if (point.rekursif < point.iteratif) {
+            badgePerbandingan = `<span class="cmp-badge amber">Rekursif lebih cepat ${selisih} ms</span>`;
+          }
+
+          const nominalRupiah = `Rp ${(point.anggaran * 1000).toLocaleString("id-ID")}`;
+          const tr = document.createElement("tr");
+          tr.className = isLast ? "row-enter row-highlight" : "row-enter";
+          tr.innerHTML = `
+            <td>${nomor}</td>
+            <td>
+              <strong>${point.anggaran.toLocaleString("id-ID")} rb</strong>
+              <span class="sub-rupiah">(${nominalRupiah})</span>
+            </td>
+            <td class="val-iter">${point.iteratif.toFixed(4)} ms</td>
+            <td class="val-rek">${point.rekursif.toFixed(4)} ms</td>
+            <td>${badgePerbandingan}</td>
+          `;
+          tableBody.appendChild(tr);
+          tableRowCount.textContent = `${nomor} dari ${titikAnggaran.length} baris tercatat`;
+        }
+
+        const jedaVisual = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+        const total = titikAnggaran.length;
+        for (let idx = 0; idx < total; idx++) {
+          const b = titikAnggaran[idx];
+          statusText.textContent = `Menghitung titik anggaran ${b.toLocaleString("id-ID")} rb...`;
+
+          const mulaiFetch = performance.now();
+          const res = await fetch(`/api/analisis-step?budget=${b}`);
+          if (!res.ok) {
+            throw new Error(`Endpoint /api/analisis-step gagal (HTTP ${res.status}). Pastikan app.py sudah di-restart.`);
+          }
+          const point = await res.json();
+
+          // Jeda adaptif: minimal 380 ms per titik agar transisi grafik & tabel terlihat mulus
+          // Jika server sudah memakan waktu > 380 ms (anggaran besar), tidak perlu menunggu lebih lama
+          const durasiServer = performance.now() - mulaiFetch;
+          if (durasiServer < 500) {
+            await jedaVisual(500 - durasiServer);
+          }
+
+          runtimeChart.data.labels.push(`${point.anggaran.toLocaleString("id-ID")} rb`);
+          runtimeChart.data.datasets[0].data.push(point.iteratif);
+          runtimeChart.data.datasets[1].data.push(point.rekursif);
+          runtimeChart.update();
+
+          const isLast = idx === total - 1;
+          tambahBarisTabel(idx + 1, point, isLast);
+
+          const persen = Math.round(((idx + 1) / total) * 100);
+          progressFill.style.width = `${persen}%`;
+          stepCounter.textContent = `${idx + 1} / ${total} titik (${persen}%)`;
+
+          if (!isLast) {
+            timeIterEl.textContent = `${point.iteratif} ms (pada ${point.anggaran} rb...)`;
+            timeRekEl.textContent = `${point.rekursif} ms (pada ${point.anggaran} rb...)`;
+          } else {
+            timeIterEl.textContent = `${point.iteratif} ms`;
+            timeRekEl.textContent = `${point.rekursif} ms`;
+          }
+        }
+
+        statusBadge.classList.add("done");
+        statusText.textContent = `Selesai • Evaluasi lengkap hingga ${titikAnggaran[total - 1].toLocaleString("id-ID")} rb`;
+      } catch (err) {
+        statusText.textContent = `Error: ${err.message}`;
+        console.error(err);
+      }
+    });
+  </script>
+</body>
+</html>

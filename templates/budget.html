@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Input Anggaran — BudgetTrip</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+  <nav class="navbar solid-nav">
+    <a href="/" class="nav-brand">
+      <span class="nav-brand-badge">BT</span>
+      <span>BudgetTrip</span>
+    </a>
+    <div class="nav-links">
+      <a href="/destinasi" class="nav-link">Jelajahi Destinasi</a>
+      <a href="/budget" class="nav-link active">Rencanakan Liburan</a>
+    </div>
+  </nav>
+
+  <main class="page-container">
+    <div class="top-bar">
+      <button type="button" class="btn btn-back" onclick="history.back()">← Kembali</button>
+    </div>
+
+    <div class="budget-wrapper">
+      <div class="glass-card budget-card">
+        <span class="section-eyebrow">Langkah 1 dari 2</span>
+        <h1 class="section-title split-title">Berapa Anggaran Liburanmu?</h1>
+        <p class="section-desc">
+          Masukkan dana tiket masuk wisata dalam satuan <strong>ribuan rupiah</strong> (contoh: ketik <code>150</code> untuk Rp 150.000, atau <code>5000</code> untuk Rp 5.000.000).
+        </p>
+
+        <form action="/hasil" method="GET" id="budgetForm">
+          <div class="input-group">
+            <label for="budgetInput" class="input-label">Anggaran Wisata (dalam Ribuan Rupiah)</label>
+            <div class="currency-input-box">
+              <span class="currency-prefix">Rp</span>
+              <input
+                type="number"
+                id="budgetInput"
+                name="budget"
+                class="budget-input"
+                min="0"
+                max="15000"
+                value="100"
+                required
+              />
+              <span class="currency-suffix">.000 (<span id="previewRupiah">Rp 100.000</span>)</span>
+            </div>
+          </div>
+
+          <div class="preset-chips">
+            <button type="button" class="chip-btn" data-val="50">Rp 50.000</button>
+            <button type="button" class="chip-btn" data-val="250">Rp 250.000</button>
+            <button type="button" class="chip-btn" data-val="1000">Rp 1.000.000</button>
+            <button type="button" class="chip-btn" data-val="5000">Rp 5.000.000</button>
+            <button type="button" class="chip-btn" data-val="10766">Semua (Rp 10.766.000)</button>
+          </div>
+
+          <div class="helper-note">
+            Semua destinasi yang sesuai dengan kapasitas anggaran akan dioptimalkan menggunakan algoritma <strong>0/1 Knapsack</strong> agar mendapatkan akumulasi rating terbaik.
+          </div>
+
+          <button type="submit" class="btn btn-primary" style="width: 100%;">
+            Cari Rekomendasi Destinasi →
+          </button>
+        </form>
+      </div>
+    </div>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.18/dist/lenis.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/motion@11.11.13/dist/motion.js"></script>
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  <script>
+    const input = document.getElementById("budgetInput");
+    const preview = document.getElementById("previewRupiah");
+    const updatePreview = () => {
+      const val = Math.max(0, parseInt(input.value || "0", 10));
+      preview.textContent = `Rp ${(val * 1000).toLocaleString("id-ID")}`;
+    };
+    input.addEventListener("input", updatePreview);
+    document.querySelectorAll(".chip-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        input.value = btn.dataset.val;
+        updatePreview();
+      });
+    });
+  </script>
+</body>
+</html>
